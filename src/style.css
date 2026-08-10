@@ -1,0 +1,141 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --ink: #e7e2d6;
+  --muted: #8b8f9a;
+  --accent: #c9a35b;
+  --accent-2: #6fa8dc;
+  font-family: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas,
+    monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: radial-gradient(120% 120% at 50% 0%, #1a1e27 0%, var(--bg) 60%);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+
+#app {
+  width: min(560px, 92vw);
+  padding: 28px;
+  background: var(--panel);
+  border: 1px solid #262b36;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+
+.brand h1 {
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.brand .tag {
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 20px;
+}
+
+.stage {
+  position: relative;
+  height: 220px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #12151c 0%, #0c0e13 100%);
+  border: 1px solid #23283300;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.capy {
+  font-size: 88px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 90ms ease;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+}
+
+.capy:active {
+  transform: scale(0.9) rotate(-4deg);
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.score {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.score small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+button.reset {
+  background: transparent;
+  color: var(--accent-2);
+  border: 1px solid #2b3340;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.reset:hover {
+  border-color: var(--accent-2);
+}
+
+.pop {
+  position: absolute;
+  font-size: 14px;
+  color: var(--accent);
+  pointer-events: none;
+  animation: rise 650ms ease-out forwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-42px);
+  }
+}
