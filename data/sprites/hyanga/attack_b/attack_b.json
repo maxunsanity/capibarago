@@ -1,0 +1,103 @@
+{
+  "id": "attack_b",
+  "cell": 1216,
+  "pivot": "bottom-center",
+  "pad_bottom": 16,
+  "size_policy": "v6 redraw peak+peak_loop; alpha harden v2",
+  "idle_ref": [
+    258,
+    430
+  ],
+  "idle_body_band_w": 195,
+  "note": "Hyanga attack_b v6 whole redraw. peak\u2194peak_loop hair sway. Not idle composite.",
+  "playback": "attack_b_peak_peak_loop",
+  "cols": 4,
+  "rows": 1,
+  "frame_count": 4,
+  "sheet": "attack_b_sheet.png",
+  "loop": true,
+  "art_version": "attack_b_v6_alpha_harden_v2_2026-09-10",
+  "ref_cell": 512,
+  "frames": [
+    {
+      "index": 0,
+      "name": "attack_b_00.png",
+      "role": "peak",
+      "duration_ms": 160,
+      "file": "frames/attack_b_00.png",
+      "source": "hyanga_attack_b_peak_v6",
+      "char_size": [
+        380,
+        1109
+      ],
+      "body_band_w": 327,
+      "applied_scale": 1.0,
+      "scale_mode": "v6_whole_redraw",
+      "foot": [
+        608.0,
+        1200.0
+      ],
+      "clipped_top": false
+    },
+    {
+      "index": 1,
+      "name": "attack_b_01.png",
+      "role": "peak_loop",
+      "duration_ms": 160,
+      "file": "frames/attack_b_01.png",
+      "source": "hyanga_attack_b_peak_loop_v6",
+      "char_size": [
+        381,
+        1119
+      ],
+      "body_band_w": 328,
+      "applied_scale": 1.0,
+      "scale_mode": "v6_whole_redraw",
+      "foot": [
+        608.0,
+        1200.0
+      ],
+      "clipped_top": false
+    },
+    {
+      "index": 2,
+      "name": "attack_b_02.png",
+      "role": "peak",
+      "duration_ms": 160,
+      "file": "frames/attack_b_02.png",
+      "source": "hyanga_attack_b_peak_v6",
+      "char_size": [
+        380,
+        1109
+      ],
+      "body_band_w": 327,
+      "applied_scale": 1.0,
+      "scale_mode": "v6_whole_redraw",
+      "foot": [
+        608.0,
+        1200.0
+      ],
+      "clipped_top": false
+    },
+    {
+      "index": 3,
+      "name": "attack_b_03.png",
+      "role": "peak_loop",
+      "duration_ms": 160,
+      "file": "frames/attack_b_03.png",
+      "source": "hyanga_attack_b_peak_loop_v6",
+      "char_size": [
+        381,
+        1119
+      ],
+      "body_band_w": 328,
+      "applied_scale": 1.0,
+      "scale_mode": "v6_whole_redraw",
+      "foot": [
+        608.0,
+        1200.0
+      ],
+      "clipped_top": false
+    }
+  ]
+}

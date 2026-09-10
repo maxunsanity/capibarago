@@ -1,0 +1,47 @@
+{
+  "art_version": "attack_b_v6_alpha_harden_v2_2026-09-10",
+  "cell": 1216,
+  "pivot": "bottom-center",
+  "pad_bottom": 16,
+  "playback": "attack_b_peak_peak_loop",
+  "frames": [
+    {
+      "index": 0,
+      "role": "peak",
+      "file": "attack_b_00_peak_cell1216.png",
+      "duration_ms": 160
+    },
+    {
+      "index": 1,
+      "role": "peak_loop",
+      "file": "attack_b_01_loop_cell1216.png",
+      "duration_ms": 160
+    },
+    {
+      "index": 2,
+      "role": "peak",
+      "file": "attack_b_00_peak_cell1216.png",
+      "duration_ms": 160
+    },
+    {
+      "index": 3,
+      "role": "peak_loop",
+      "file": "attack_b_01_loop_cell1216.png",
+      "duration_ms": 160
+    }
+  ],
+  "alpha": {
+    "peak": {
+      "label": "peak",
+      "semi_px": 0,
+      "fg_px": 246791,
+      "transparent_px": 174629
+    },
+    "loop": {
+      "label": "loop",
+      "semi_px": 0,
+      "fg_px": 250303,
+      "transparent_px": 176036
+    }
+  }
+}
