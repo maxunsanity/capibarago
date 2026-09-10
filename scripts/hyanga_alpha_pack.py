@@ -28,14 +28,92 @@ def sample_bg_key(rgba: np.ndarray) -> tuple[int, int, int]:
     return tuple(int(x) for x in np.median(pts, axis=0))
 
 
+def color_distance(rgba: np.ndarray, key: tuple[int, int, int]) -> np.ndarray:
+    rgb = rgba[:, :, :3].astype(np.int16)
+    kr, kg, kb = key
+    return (
+        np.abs(rgb[:, :, 0] - kr)
+        + np.abs(rgb[:, :, 1] - kg)
+        + np.abs(rgb[:, :, 2] - kb)
+    )
+
+
+def character_keep_mask(rgba: np.ndarray) -> np.ndarray:
+    """Pixels that must stay opaque even if near studio key (white robe, hair, accents)."""
+    rgb = rgba[:, :, :3].astype(np.int16)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    bright_white = (r > 232) & (g > 232) & (b > 228)
+    lavender = (r > 130) & (r < 220) & (b > 150) & (g > 110) & (g < 210)
+    teal = (g > 120) & (b > 120) & (r < 180)
+    gold = (r > 170) & (g > 120) & (b < 110)
+    ink = (r + g + b) < 120
+    amber_eye = (r > 150) & (g > 90) & (g < 190) & (b < 100)
+    return bright_white | lavender | teal | gold | ink | amber_eye
+
+
+def fill_holes(mask: np.ndarray) -> np.ndarray:
+    """Fill enclosed transparent holes inside the character blob."""
+    from collections import deque
+
+    h, w = mask.shape
+    outside = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for y in range(h):
+        for x in (0, w - 1):
+            if not mask[y, x] and not outside[y, x]:
+                outside[y, x] = True
+                q.append((y, x))
+    for x in range(w):
+        for y in (0, h - 1):
+            if not mask[y, x] and not outside[y, x]:
+                outside[y, x] = True
+                q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not mask[ny, nx] and not outside[ny, nx]:
+                outside[ny, nx] = True
+                q.append((ny, nx))
+    holes = (~mask) & (~outside)
+    out = mask.copy()
+    out[holes] = True
+    return out
+
+
+def morph_dilate(mask: np.ndarray, r: int = 1) -> np.ndarray:
+    h, w = mask.shape
+    out = mask.copy()
+    for y in range(h):
+        y0, y1 = max(0, y - r), min(h - 1, y + r)
+        for x in range(w):
+            if mask[y, x]:
+                continue
+            x0, x1 = max(0, x - r), min(w - 1, x + r)
+            if mask[y0 : y1 + 1, x0 : x1 + 1].any():
+                out[y, x] = True
+    return out
+
+
+def morph_erode(mask: np.ndarray, r: int = 1) -> np.ndarray:
+    h, w = mask.shape
+    out = np.zeros_like(mask)
+    for y in range(h):
+        y0, y1 = max(0, y - r), min(h - 1, y + r)
+        for x in range(w):
+            if not mask[y, x]:
+                continue
+            x0, x1 = max(0, x - r), min(w - 1, x + r)
+            if mask[y0 : y1 + 1, x0 : x1 + 1].all():
+                out[y, x] = True
+    return out
+
+
 def bg_mask_flood(rgba: np.ndarray, key: tuple[int, int, int], tol: int = 34) -> np.ndarray:
     """Mark studio background via corner flood on L1 color distance."""
     from collections import deque
 
     h, w = rgba.shape[:2]
-    rgb = rgba[:, :, :3].astype(np.int16)
-    kr, kg, kb = key
-    dist = np.abs(rgb[:, :, 0] - kr) + np.abs(rgb[:, :, 1] - kg) + np.abs(rgb[:, :, 2] - kb)
+    dist = color_distance(rgba, key)
     bg_like = dist <= tol
     bg = np.zeros((h, w), dtype=bool)
     q: deque[tuple[int, int]] = deque()
@@ -69,53 +147,43 @@ def despill(rgba: np.ndarray, key: tuple[int, int, int], strength: float = 0.65)
     return out
 
 
-def remove_studio_bg(im: Image.Image, *, tol: int = 34, soft: int = 14) -> Image.Image:
+def remove_studio_bg(im: Image.Image, *, tol: int = 42) -> Image.Image:
     rgba = np.array(im.convert("RGBA"))
     key = sample_bg_key(rgba)
-    bg = bg_mask_flood(rgba, key, tol=tol)
+    dist = color_distance(rgba, key)
     rgb = rgba[:, :, :3].astype(np.int16)
-    kr, kg, kb = key
-    dist = np.abs(rgb[:, :, 0] - kr) + np.abs(rgb[:, :, 1] - kg) + np.abs(rgb[:, :, 2] - kb)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    keep = character_keep_mask(rgba)
+    # Bright robe only — studio key is also bright, so require channel mins
+    bright_robe = (r > 228) & (g > 228) & (b > 224)
 
-    alpha = np.zeros(rgba.shape[:2], dtype=np.uint8)
-    # Outside flood: transparent
-    alpha[bg] = 0
-    # Foreground: fully opaque
-    alpha[~bg] = 255
-    # Soft edge band on boundary pixels
-    edge = (~bg) & (dist <= tol + soft)
-    if edge.any():
-        alpha[edge] = np.clip(((dist[edge] - tol) / max(1, soft) * 255), 0, 255).astype(np.uint8)
+    # Hard chroma: mint studio → transparent unless character paint
+    fg = (dist > tol) | keep | bright_robe
+    fg = morph_dilate(fg, r=1)
+    fg = fill_holes(fg)
+    fg = morph_erode(fg, r=1)
 
-    # Harden: no hazy body — opaque inside silhouette
-    alpha = _harden_alpha(alpha, min_opaque=200)
+    alpha = np.where(fg, 255, 0).astype(np.uint8)
 
     out = rgba.copy()
     out[:, :, 3] = alpha
-    transparent = alpha == 0
-    out[transparent, :3] = 0
-    out = despill(out, key)
+    out[alpha == 0, :3] = 0
+    out = _solidify_robe(out)
+    out = despill(out, key, strength=0.25)
     return Image.fromarray(out)
 
 
-def _harden_alpha(alpha: np.ndarray, min_opaque: int = 200) -> np.ndarray:
-    """Remove semi-transparent speckles; keep crisp body."""
-    a = alpha.astype(np.uint8).copy()
-    h, w = a.shape
-    # Morphological close small holes in foreground (3x3)
-    fg = a >= min_opaque
-    for _ in range(2):
-        fg2 = fg.copy()
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                if fg[y, x]:
-                    continue
-                if fg[y - 1 : y + 2, x - 1 : x + 2].sum() >= 6:
-                    fg2[y, x] = True
-        fg = fg2
-    a[fg] = 255
-    a[~fg] = 0
-    return a
+def _solidify_robe(rgba: np.ndarray) -> np.ndarray:
+    """Push near-white dress pixels to solid white so they don't look ghostly."""
+    out = rgba.copy()
+    fg = out[:, :, 3] == 255
+    rgb = out[:, :, :3].astype(np.int16)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    robe = fg & (r > 198) & (g > 198) & (b > 195)
+    out[robe, 0] = np.maximum(out[robe, 0], 248)
+    out[robe, 1] = np.maximum(out[robe, 1], 248)
+    out[robe, 2] = np.maximum(out[robe, 2], 248)
+    return out
 
 
 def trim(im: Image.Image, th: int = 8) -> Image.Image:
@@ -231,18 +299,27 @@ def main() -> None:
     white_cmp.alpha_composite(g1, (g0.size[0] + 20, 36))
     white_cmp.save(SHOW / "hyanga_attack_b_peak_vs_loop_white.png")
 
+    # APNG keeps real alpha (GIF looked washed / semi-transparent)
+    apng_path = SHOW / "hyanga_attack_b_v6_loop.apng"
+    g0.save(apng_path, save_all=True, append_images=[g1], duration=160, loop=0)
+
     def gif_frame(im: Image.Image) -> Image.Image:
-        bg = Image.new("RGBA", im.size, (245, 248, 247, 255))
+        bg = Image.new("RGBA", im.size, (22, 22, 26, 255))
         bg.alpha_composite(im)
-        # No dither — keeps white robe clean
         return bg.convert("RGB").convert("P", palette=Image.ADAPTIVE, colors=256, dither=Image.Dither.NONE)
 
     gif_path = SHOW / "hyanga_attack_b_v6_loop.gif"
     frames = [gif_frame(g0), gif_frame(g1)]
     frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=160, loop=0, disposal=2)
 
+    # Black BG preview — if this looks solid, alpha is OK
+    black_cmp = Image.new("RGBA", (g0.size[0] * 2 + 20, g0.size[1] + 40), (18, 18, 22, 255))
+    black_cmp.alpha_composite(g0, (10, 36))
+    black_cmp.alpha_composite(g1, (g0.size[0] + 20, 36))
+    black_cmp.save(SHOW / "hyanga_attack_b_peak_vs_loop_black.png")
+
     meta = {
-        "art_version": "attack_b_v6_alpha_harden_2026-09-10",
+        "art_version": "attack_b_v6_alpha_harden_v2_2026-09-10",
         "cell": CELL,
         "pivot": "bottom-center",
         "pad_bottom": PAD_BOTTOM,

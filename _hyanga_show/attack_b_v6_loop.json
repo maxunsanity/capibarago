@@ -1,5 +1,5 @@
 {
-  "art_version": "attack_b_v6_alpha_harden_2026-09-10",
+  "art_version": "attack_b_v6_alpha_harden_v2_2026-09-10",
   "cell": 1216,
   "pivot": "bottom-center",
   "pad_bottom": 16,
@@ -34,14 +34,14 @@
     "peak": {
       "label": "peak",
       "semi_px": 0,
-      "fg_px": 229795,
-      "transparent_px": 190865
+      "fg_px": 246791,
+      "transparent_px": 174629
     },
     "loop": {
       "label": "loop",
       "semi_px": 0,
-      "fg_px": 232898,
-      "transparent_px": 190445
+      "fg_px": 250303,
+      "transparent_px": 176036
     }
   }
 }
